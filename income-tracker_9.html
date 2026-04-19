@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-style="modern" data-color="gold">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Stream</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=DM+Serif+Display&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--green:#2EC48C;--red:#E05555;--trans:0.22s cubic-bezier(0.4,0,0.2,1);--r:6px}
+[data-color="gold"],:root{--a1:#C8A045;--a2:#E8C870;--o1:rgba(180,130,50,0.20);--o2:rgba(80,100,200,0.13);--o3:rgba(40,160,120,0.10);--adim:rgba(200,160,69,0.12)}
+[data-color="ocean"]{--a1:#3B9EE8;--a2:#7DCBFF;--o1:rgba(59,158,232,0.20);--o2:rgba(80,60,180,0.13);--o3:rgba(40,200,160,0.10);--adim:rgba(59,158,232,0.12)}
+[data-color="violet"]{--a1:#9B6FE8;--a2:#C8A8FF;--o1:rgba(155,111,232,0.20);--o2:rgba(220,80,140,0.13);--o3:rgba(80,60,200,0.10);--adim:rgba(155,111,232,0.12)}
+[data-color="ember"]{--a1:#E86040;--a2:#FFB080;--o1:rgba(232,96,64,0.20);--o2:rgba(200,160,40,0.13);--o3:rgba(180,60,80,0.10);--adim:rgba(232,96,64,0.12)}
+[data-color="sage"]{--a1:#5EAA7A;--a2:#96D8B0;--o1:rgba(94,170,122,0.20);--o2:rgba(60,120,180,0.13);--o3:rgba(160,200,80,0.10);--adim:rgba(94,170,122,0.12)}
+[data-theme="dark"]{
+  --bg-a:#0C0E13;--bg-b:#131620;
+  --gl:rgba(255,255,255,0.05);--gl-hi:rgba(255,255,255,0.08);
+  --gt:rgba(255,255,255,0.10);--gb:rgba(0,0,0,0.35);
+  --bd:rgba(255,255,255,0.07);--bd-hi:rgba(255,255,255,0.16);
+  --tx:#EFF1FF;--tx2:rgba(239,241,255,0.55);--tx3:rgba(239,241,255,0.28);
+  --sh:0 2px 12px rgba(0,0,0,0.40);--sh-lg:0 8px 32px rgba(0,0,0,0.55);
+  --inp:rgba(255,255,255,0.05);--mbg:rgba(12,14,19,0.97)
+}
+[data-theme="light"]{
+  --bg-a:#DFE2EE;--bg-b:#ECEFF8;
+  --gl:rgba(255,255,255,0.72);--gl-hi:rgba(255,255,255,0.90);
+  --gt:rgba(255,255,255,1.0);--gb:rgba(170,185,220,0.40);
+  --bd:rgba(0,0,0,0.08);--bd-hi:rgba(0,0,0,0.15);
+  --tx:#0C0E1A;--tx2:rgba(12,14,26,0.54);--tx3:rgba(12,14,26,0.28);
+  --sh:0 2px 10px rgba(60,80,140,0.09);--sh-lg:0 6px 24px rgba(60,80,140,0.14);
+  --inp:rgba(255,255,255,0.80);--mbg:rgba(236,239,248,0.98)
+}
+[data-style="modern"]{--df:'Outfit',sans-serif;--dw:500;--dls:-0.5px}
+[data-style="timeless"]{--df:'DM Serif Display',serif;--dw:400;--dls:0px}
+
+html{font-size:16px;-webkit-tap-highlight-color:transparent}
+body{font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden;color:var(--tx)}
+
+/* BG — single blur layer, will-change for GPU */
+.bgw{position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,var(--bg-a),var(--bg-b))}
+.bgi{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .5s;will-change:opacity}
+.bgi.on{opacity:.16}[data-theme="light"] .bgi.on{opacity:.07}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);will-change:transform;animation:drift 28s ease-in-out infinite alternate}
+[data-theme="dark"] .orb{opacity:.55}[data-theme="light"] .orb{opacity:.40}
+.o1{width:500px;height:500px;background:var(--o1);top:-150px;left:-100px}
+.o2{width:420px;height:420px;background:var(--o2);bottom:-80px;right:-80px;animation-delay:-10s}
+.o3{width:300px;height:300px;background:var(--o3);top:40%;left:48%;animation-delay:-20s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,22px) scale(1.07)}}
+
+/* GLASS — single blur layer, not on every card hover */
+.gl{background:var(--gl);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--bd);border-top-color:var(--gt);border-bottom-color:var(--gb);box-shadow:var(--sh),inset 0 1px 0 var(--gt);border-radius:var(--r)}
+
+.app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:24px 16px 80px}
+@media(min-width:600px){.app{padding:32px 24px 80px}}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.logo{display:flex;align-items:center;gap:12px}
+.lmark{width:38px;height:38px;border-radius:var(--r);background:linear-gradient(140deg,var(--a1),var(--a2));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ltext{font-family:var(--df);font-size:20px;font-weight:var(--dw);letter-spacing:var(--dls)}
+.lsub{font-size:10px;color:var(--tx3);letter-spacing:1.8px;text-transform:uppercase;margin-top:2px}
+.hdr-r{display:flex;gap:8px;align-items:center}
+.iBtn{width:38px;height:38px;border-radius:var(--r);cursor:pointer;color:var(--tx2);font-size:16px;display:flex;align-items:center;justify-content:center;transition:color var(--trans);border:none;background:transparent;-webkit-tap-highlight-color:transparent}
+.iBtn:hover,.iBtn:active{color:var(--tx)}
+.syncDot{width:7px;height:7px;border-radius:50%;background:var(--tx3);display:inline-block;margin-left:4px;transition:background var(--trans);flex-shrink:0}
+.syncDot.ok{background:var(--green)}.syncDot.err{background:var(--red)}.syncDot.syncing{background:var(--a1);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* NAV */
+.nav{display:flex;gap:2px;margin-bottom:24px;padding:3px;border-radius:var(--r);width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.ntab{padding:7px 13px;border:none;border-radius:4px;background:transparent;color:var(--tx3);font-family:'Inter',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:background var(--trans),color var(--trans);white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ntab.on{background:var(--gl-hi);color:var(--tx)}
+.page{display:none}.page.on{display:block}
+
+/* GRID LAYOUTS */
+.g4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px}
+@media(min-width:700px){.g4{grid-template-columns:repeat(4,1fr)}}
+.g2{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:24px}
+@media(min-width:600px){.g2{grid-template-columns:repeat(2,1fr)}}
+.an-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:24px}
+@media(min-width:700px){.an-grid{grid-template-columns:3fr 2fr}}
+
+/* CARD */
+.card{padding:18px;border-radius:var(--r);transition:transform var(--trans);position:relative;overflow:hidden}
+.card:hover{transform:translateY(-1px)}
+.clbl{font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:var(--tx3);font-weight:500;margin-bottom:8px}
+.cval{font-family:var(--df);font-size:26px;font-weight:var(--dw);letter-spacing:var(--dls);line-height:1;color:var(--tx)}
+.cval .sym{font-size:15px;opacity:.48;vertical-align:super;margin-right:1px;font-family:'Inter',sans-serif;font-weight:400}
+.csub{font-size:11px;color:var(--tx3);margin-top:6px}
+
+/* SEC HEAD */
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:10px;margin-top:4px}
+.sl{font-size:10px;text-transform:uppercase;letter-spacing:1.8px;color:var(--tx3);font-weight:600;white-space:nowrap}
+.sline{flex:1;height:1px;background:var(--bd)}
+
+/* STREAM CARD */
+.scard{padding:20px;position:relative;overflow:hidden}
+.stop{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.sico{width:34px;height:34px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--inp);border:1px solid var(--bd)}
+.stot{font-family:var(--df);font-size:22px;font-weight:var(--dw);letter-spacing:var(--dls);line-height:1}
+.stot .sym{font-size:12px;opacity:.44;font-family:'Inter',sans-serif;font-weight:400;vertical-align:super}
+.sat{font-size:10px;color:var(--tx3);margin-top:2px;text-align:right}
+.sname{font-size:14px;font-weight:600;letter-spacing:-.2px;margin-bottom:2px}
+.ssub{font-size:11px;color:var(--tx3)}
+.sdiv{height:1px;background:var(--bd);margin:12px 0}
+.sstats{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.ss .ssl{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);margin-bottom:2px}
+.ss .ssv{font-size:12px;font-weight:500;color:var(--tx2)}
+.sbar{height:2px;background:var(--bd);margin-top:12px;overflow:hidden;border-radius:1px}
+.sbarf{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .6s cubic-bezier(0.4,0,0.2,1)}
+.actbtn{margin-top:12px;width:100%;padding:8px;border:1px solid var(--bd);background:var(--inp);color:var(--tx3);font-family:'Inter',sans-serif;font-size:10px;font-weight:500;letter-spacing:1px;cursor:pointer;text-transform:uppercase;transition:border-color var(--trans),color var(--trans),background var(--trans);border-radius:var(--r)}
+.actbtn:hover{border-color:var(--a1);color:var(--a1);background:var(--adim)}
+
+/* PROGRESS */
+.prog-wrap{margin-top:12px}
+.prog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.prog-lbl{font-size:11px;color:var(--tx2)}
+.prog-val{font-size:11px;font-weight:600;color:var(--a1)}
+.prog-bar{height:5px;background:var(--bd);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .6s cubic-bezier(0.4,0,0.2,1)}
+
+/* STREAK */
+.streak-dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px}
+.sdot{width:9px;height:9px;border-radius:2px;background:var(--bd);transition:background var(--trans)}
+.sdot.act{background:var(--a1)}.sdot.tdy{background:var(--a2);box-shadow:0 0 5px var(--a1)}
+
+/* CHART */
+.chart-wrap{position:relative;height:190px}
+.etab-grp{display:flex;gap:2px;padding:3px;border-radius:var(--r);background:var(--inp);border:1px solid var(--bd)}
+.etab{padding:4px 11px;border:none;border-radius:3px;background:transparent;color:var(--tx3);font-family:'Inter',sans-serif;font-size:11px;cursor:pointer;transition:background var(--trans),color var(--trans)}
+.etab.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-weight:600}
+
+/* MONTHLY TABLE */
+.mtbl{width:100%;border-collapse:collapse}
+.mtbl th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--tx3);padding:0 0 8px;border-bottom:1px solid var(--bd)}
+.mtbl td{padding:9px 0;border-bottom:1px solid var(--bd);font-size:12px;color:var(--tx2)}
+.mtbl tr:last-child td{border-bottom:none}
+.delta{font-size:10px;font-weight:600;padding:2px 6px;border-radius:3px}
+.delta.up{color:var(--green);background:rgba(46,196,140,.10)}.delta.dn{color:var(--red);background:rgba(224,85,85,.10)}
+
+/* TAX */
+.tax-alert{padding:14px 16px;border-radius:var(--r);border:1px solid;margin-bottom:20px;font-size:13px;line-height:1.6}
+.tax-alert.ok{border-color:rgba(46,196,140,.3);background:rgba(46,196,140,.06);color:var(--green)}
+.tax-alert.warn{border-color:rgba(232,155,26,.3);background:rgba(232,155,26,.06);color:#E89B1A}
+.tax-alert.act{border-color:rgba(224,85,85,.3);background:rgba(224,85,85,.06);color:var(--red)}
+.tax-title{font-size:14px;font-weight:600;margin-bottom:3px}
+.tax-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:24px}
+@media(min-width:600px){.tax-grid{grid-template-columns:1fr 1fr}}
+.tstep{padding:16px}
+.tstep-n{width:24px;height:24px;border-radius:50%;background:var(--a1);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:9px}
+.tstep-t{font-size:13px;font-weight:600;margin-bottom:4px}
+.tstep-b{font-size:12px;color:var(--tx2);line-height:1.6}
+
+/* PORTFOLIO */
+.port-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:24px}
+@media(min-width:600px){.port-grid{grid-template-columns:1fr 1fr}}
+.img-big{font-family:var(--df);font-size:48px;font-weight:var(--dw);letter-spacing:var(--dls);color:var(--a1);line-height:1}
+.row-inp{display:flex;gap:7px;margin-top:10px}
+.ri{flex:1;padding:8px 11px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx);font-family:'Inter',sans-serif;font-size:13px;outline:none;transition:border-color var(--trans)}
+.ri:focus{border-color:var(--a1)}
+.rbtn{padding:8px 14px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+
+/* NOTES */
+.notes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+@media(min-width:600px){.notes-grid{grid-template-columns:repeat(3,1fr)}}
+.note-card{padding:12px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);position:relative;min-height:70px}
+.note-text{font-size:12px;color:var(--tx2);line-height:1.5;word-break:break-word;padding-right:16px}
+.note-del{position:absolute;top:6px;right:6px;width:18px;height:18px;border:none;background:transparent;color:var(--tx3);cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity var(--trans)}
+.note-card:hover .note-del,.note-card:active .note-del{opacity:1}
+.note-del:hover{color:var(--red)}
+
+/* LOG */
+.log-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;border-bottom:1px solid var(--bd)}
+.log-body{padding:0 18px 8px;overflow-x:auto}
+.fbrow{display:flex;gap:2px;padding:3px;border-radius:var(--r);background:var(--inp);border:1px solid var(--bd)}
+.fbtn{padding:4px 10px;border:none;border-radius:3px;background:transparent;color:var(--tx3);font-family:'Inter',sans-serif;font-size:11px;cursor:pointer;transition:background var(--trans),color var(--trans)}
+.fbtn.on{background:var(--gl-hi);color:var(--tx)}
+table{width:100%;border-collapse:collapse;min-width:400px}
+thead th{text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--tx3);font-weight:500;padding:12px 0 8px;border-bottom:1px solid var(--bd)}
+tbody td{padding:10px 0;border-bottom:1px solid var(--bd);font-size:12px;color:var(--tx2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{color:var(--tx)}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:var(--r);font-size:10px;font-weight:500;border:1px solid;color:var(--a1);border-color:color-mix(in srgb,var(--a1) 35%,transparent);background:color-mix(in srgb,var(--a1) 8%,transparent)}
+.eamt{font-family:var(--df);font-size:12px;font-weight:var(--dw);color:var(--tx);letter-spacing:var(--dls)}
+.delbtn{width:20px;height:20px;border-radius:3px;border:1px solid var(--bd);background:transparent;color:var(--tx3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all var(--trans);opacity:0}
+tbody tr:hover .delbtn,.delbtn:focus{opacity:1}
+.delbtn:hover{background:rgba(224,85,85,.08);border-color:rgba(224,85,85,.3);color:var(--red)}
+.empty{text-align:center;padding:36px;color:var(--tx3);font-size:12px;line-height:1.6}
+
+/* OVERLAY / MODAL */
+.ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.52);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity var(--trans)}
+@media(min-width:600px){.ov{align-items:center}}
+.ov.on{opacity:1;pointer-events:all}
+.modal{background:var(--mbg);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);border:1px solid var(--bd-hi);border-top:2px solid var(--a1);border-radius:var(--r) var(--r) 0 0;padding:24px 20px;width:100%;max-width:100%;box-shadow:var(--sh-lg);transform:translateY(16px);transition:transform var(--trans);max-height:92vh;overflow-y:auto}
+@media(min-width:600px){.modal{border-radius:var(--r);padding:28px;max-width:460px;transform:translateY(10px)}}
+.ov.on .modal{transform:none}
+.mttl{font-family:var(--df);font-size:18px;font-weight:var(--dw);letter-spacing:var(--dls);margin-bottom:3px}
+.msub{font-size:12px;color:var(--tx3);margin-bottom:20px}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg{margin-bottom:13px}
+.fl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--tx3);font-weight:500;margin-bottom:5px;display:block}
+.fi,.fs,.fta{width:100%;padding:9px 11px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx);font-family:'Inter',sans-serif;font-size:14px;transition:border-color var(--trans);outline:none}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--a1)}
+.fs option{background:var(--bg-a);color:var(--tx)}
+.fta{resize:vertical;min-height:60px;line-height:1.5}
+.type-row{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-bottom:16px;border-radius:var(--r);overflow:hidden;border:1px solid var(--bd)}
+.topt{padding:9px;background:var(--inp);color:var(--tx2);font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;text-align:center;transition:background var(--trans),color var(--trans);border:none}
+.topt.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-weight:600}
+.macts{display:flex;gap:8px;margin-top:18px}
+.bcanc{flex:1;padding:10px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx2);font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;transition:border-color var(--trans)}
+.bcanc:hover{border-color:var(--bd-hi)}
+.bsave{flex:2;padding:10px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;letter-spacing:.3px}
+
+/* SETTINGS */
+.smod{max-width:500px}
+.set-sec{margin-bottom:20px}
+.set-sec-lbl{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--tx3);font-weight:500;margin-bottom:9px;display:block}
+.th-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.thopt{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--inp);cursor:pointer;transition:border-color var(--trans),background var(--trans)}
+.thopt.on{border-color:var(--a1);background:var(--adim)}
+.strow{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stopt{padding:12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--inp);cursor:pointer;text-align:center;transition:border-color var(--trans),background var(--trans)}
+.stopt.on{border-color:var(--a1);background:var(--adim)}
+.sw-row{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:var(--r);cursor:pointer;border:2px solid transparent;transition:border-color var(--trans),box-shadow var(--trans)}
+.sw.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--adim)}
+.sw-gold{background:linear-gradient(135deg,#C8A045,#E8C870)}.sw-ocean{background:linear-gradient(135deg,#3B9EE8,#7DCBFF)}.sw-violet{background:linear-gradient(135deg,#9B6FE8,#C8A8FF)}.sw-ember{background:linear-gradient(135deg,#E86040,#FFB080)}.sw-sage{background:linear-gradient(135deg,#5EAA7A,#96D8B0)}
+.bg-drop{border:1px dashed var(--bd-hi);border-radius:var(--r);padding:16px;text-align:center;cursor:pointer;transition:border-color var(--trans),background var(--trans);background:var(--inp)}
+.bg-drop:hover{border-color:var(--a1);background:var(--adim)}
+.sl-row{display:flex;align-items:center;gap:10px;margin-top:9px}
+.sl-lbl{font-size:11px;color:var(--tx3);white-space:nowrap}
+input[type=range]{flex:1;height:3px;border-radius:2px;-webkit-appearance:none;background:var(--bd);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--a1);cursor:pointer}
+
+/* SUPABASE SETUP CARD */
+.sb-card{padding:18px;margin-bottom:20px}
+.sb-code{font-family:monospace;font-size:11px;background:rgba(0,0,0,.3);color:#96D8B0;padding:12px;border-radius:var(--r);white-space:pre;overflow-x:auto;margin:10px 0;line-height:1.6;border:1px solid var(--bd)}
+[data-theme="light"] .sb-code{background:rgba(0,0,0,.06);color:#2a7a4a}
+.sb-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:13px;color:var(--tx2);line-height:1.5}
+.sb-num{width:22px;height:22px;border-radius:50%;background:var(--a1);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.sb-connected{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r);background:rgba(46,196,140,.08);border:1px solid rgba(46,196,140,.25);font-size:12px;color:var(--green);margin-bottom:14px}
+
+/* ACTIVITY PANEL */
+.aov{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.42);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity var(--trans)}
+@media(min-width:600px){.aov{align-items:flex-start;justify-content:flex-end}}
+.aov.on{opacity:1;pointer-events:all}
+.apanel{width:100%;max-height:90vh;overflow-y:auto;background:var(--mbg);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);border-top:1px solid var(--bd-hi);border-radius:var(--r) var(--r) 0 0;padding:24px 20px;transform:translateY(20px);transition:transform var(--trans)}
+@media(min-width:600px){.apanel{width:340px;height:100vh;max-height:100vh;border-top:none;border-left:1px solid var(--bd);border-radius:0;padding:26px 20px;transform:translateX(20px)}}
+.aov.on .apanel{transform:none}
+.ahead{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+.attl{font-family:var(--df);font-size:16px;font-weight:var(--dw);letter-spacing:var(--dls)}
+.asub{font-size:11px;color:var(--tx3);margin-bottom:22px;line-height:1.5}
+.aclose{width:28px;height:28px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx3);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all var(--trans);flex-shrink:0}
+.aclose:hover{color:var(--tx)}
+.asec{font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:var(--a1);font-weight:600;margin-bottom:9px;margin-top:20px}
+.aform{display:flex;gap:6px;margin-bottom:9px}
+.ainp{flex:1;padding:8px 10px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx);font-family:'Inter',sans-serif;font-size:12px;outline:none;transition:border-color var(--trans)}
+.ainp:focus{border-color:var(--a1)}
+.aadd{padding:8px 12px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;cursor:pointer}
+.alist{display:flex;flex-direction:column;gap:3px}
+.aitem{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:var(--r);background:var(--inp)}
+.achk{width:14px;height:14px;border-radius:3px;border:1px solid var(--bd-hi);background:transparent;cursor:pointer;appearance:none;flex-shrink:0;position:relative}
+.achk:checked{background:var(--a1);border-color:var(--a1)}
+.achk:checked::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:700}
+.atxt{flex:1;font-size:12px;color:var(--tx2);line-height:1.4}
+.aitem.done .atxt{text-decoration:line-through;color:var(--tx3)}
+.adel{width:18px;height:18px;border:none;background:transparent;color:var(--tx3);cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity var(--trans)}
+.aitem:hover .adel{opacity:1}
+.adel:hover{color:var(--red)}
+.anotes{width:100%;min-height:75px;padding:9px 11px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx);font-family:'Inter',sans-serif;font-size:12px;outline:none;resize:vertical;line-height:1.5;transition:border-color var(--trans)}
+.anotes:focus{border-color:var(--a1)}
+.asave{margin-top:7px;padding:6px 13px;border-radius:var(--r);border:1px solid var(--bd);background:var(--inp);color:var(--tx3);font-family:'Inter',sans-serif;font-size:10px;cursor:pointer;text-transform:uppercase;letter-spacing:.8px;transition:border-color var(--trans),color var(--trans)}
+.asave:hover{border-color:var(--a1);color:var(--a1)}
+.astatl{display:flex;flex-direction:column;gap:3px}
+.astati{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border:1px solid var(--bd);border-radius:var(--r);background:var(--inp)}
+.astatil{font-size:11px;color:var(--tx2)}
+.astativ{font-family:var(--df);font-weight:var(--dw);font-size:13px;color:var(--tx);letter-spacing:var(--dls)}
+</style>
+</head>
+<body>
+<div class="bgw">
+  <div class="bgi" id="bgImg"></div>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+</div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="lmark">💰</div>
+      <div><div class="ltext">Stream</div><div class="lsub">Income Tracker</div></div>
+    </div>
+    <div class="hdr-r">
+      <button class="iBtn gl" id="openLog" style="font-size:22px;font-weight:300" title="Log Entry">+</button>
+      <button class="iBtn gl" id="openSettings" style="font-size:16px" title="Settings">⚙<span class="syncDot" id="syncDot"></span></button>
+    </div>
+  </header>
+
+  <div class="nav gl">
+    <button class="ntab on" data-pg="dash">Dashboard</button>
+    <button class="ntab" data-pg="analytics">Analytics</button>
+    <button class="ntab" data-pg="portfolio">Portfolio</button>
+    <button class="ntab" data-pg="tax">Tax</button>
+    <button class="ntab" data-pg="log">Log</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page on" id="pg-dash">
+    <div class="g4">
+      <div class="card gl"><div class="clbl">Total Earned</div><div class="cval" id="dTotal"><span class="sym">£</span>0.00</div><div class="csub">All time</div></div>
+      <div class="card gl"><div class="clbl">This Month</div><div class="cval" id="dMonth"><span class="sym">£</span>0.00</div><div class="csub" id="dMonthLbl">—</div></div>
+      <div class="card gl"><div class="clbl">This Week</div><div class="cval" id="dWeek"><span class="sym">£</span>0.00</div><div class="csub">Last 7 days</div></div>
+      <div class="card gl"><div class="clbl">Streak</div><div class="cval" id="dStreak" style="font-size:24px">0 <span style="font-size:14px;opacity:.5">days</span></div><div class="csub" id="dStreakSub">Start logging</div></div>
+    </div>
+    <div class="sh"><span class="sl">Alamy Stock Photography</span><div class="sline"></div></div>
+    <div style="margin-bottom:24px">
+      <div class="scard gl">
+        <div class="stop">
+          <div class="sico">📸</div>
+          <div><div class="stot" id="sTotal"><span class="sym">£</span>0.00</div><div class="sat">All time</div></div>
+        </div>
+        <div class="sname">Alamy</div><div class="ssub">Stock photography — royalty free &amp; editorial</div>
+        <div class="sdiv"></div>
+        <div class="sstats">
+          <div class="ss"><div class="ssl">Sales</div><div class="ssv" id="sSales">0</div></div>
+          <div class="ss"><div class="ssl">This Month</div><div class="ssv" id="sMonth">£0.00</div></div>
+          <div class="ss"><div class="ssl">Images Live</div><div class="ssv" id="sImgCount">0</div></div>
+          <div class="ss"><div class="ssl">£/hr</div><div class="ssv" id="sRate" style="color:var(--a1)">—</div></div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-head"><span class="prog-lbl">Payout threshold</span><span class="prog-val" id="sPayoutVal">£0 / £39</span></div>
+          <div class="prog-bar"><div class="prog-fill" id="sPayoutBar" style="width:0%"></div></div>
+        </div>
+        <button class="actbtn" onclick="openAct()">Tasks &amp; Notes</button>
+      </div>
+    </div>
+    <div class="sh"><span class="sl">Last 30 Days</span><div class="sline"></div></div>
+    <div class="card gl" style="padding:16px"><div class="streak-dots" id="streakDots"></div></div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="page" id="pg-analytics">
+    <div class="an-grid">
+      <div class="card gl" style="padding:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+          <span class="sl">Earnings Over Time</span>
+          <div class="etab-grp">
+            <button class="etab on" data-period="7">7D</button>
+            <button class="etab" data-period="30">30D</button>
+            <button class="etab" data-period="90">90D</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="earningsChart"></canvas></div>
+      </div>
+      <div class="card gl" style="padding:20px">
+        <div class="sl" style="margin-bottom:14px">Stats</div>
+        <div id="statsList"></div>
+      </div>
+    </div>
+    <div class="sh"><span class="sl">Monthly Breakdown</span><div class="sline"></div></div>
+    <div class="card gl" style="padding:20px;margin-bottom:24px;overflow-x:auto">
+      <table class="mtbl"><thead><tr><th>Month</th><th>Sales</th><th>Earned</th><th>vs Prev</th></tr></thead><tbody id="monthlyBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- PORTFOLIO -->
+  <div class="page" id="pg-portfolio">
+    <div class="port-grid">
+      <div class="card gl" style="padding:20px">
+        <div class="clbl">Images on Alamy</div>
+        <div class="img-big" id="imgBig">0</div>
+        <div class="csub" style="margin-top:6px;margin-bottom:14px">More images = more passive income over time</div>
+        <div class="row-inp">
+          <input class="ri" id="imgInp" type="number" min="0" placeholder="Update count...">
+          <button class="rbtn" onclick="updateImgCount()">Update</button>
+        </div>
+        <div class="prog-wrap" style="margin-top:14px">
+          <div class="prog-head"><span class="prog-lbl">Progress to 100 images</span><span class="prog-val" id="imgProg">0 / 100</span></div>
+          <div class="prog-bar"><div class="prog-fill" id="imgProgBar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="card gl" style="padding:20px">
+        <div class="clbl">Payout Tracker</div>
+        <div class="cval" id="payAmt" style="margin-bottom:6px"><span class="sym">£</span>0.00</div>
+        <div class="csub" style="margin-bottom:14px">Alamy pays out once you clear £39 (≈$50). Balance accumulates until you hit the threshold.</div>
+        <div class="prog-wrap">
+          <div class="prog-head"><span class="prog-lbl">Cleared balance</span><span class="prog-val" id="payPct">0%</span></div>
+          <div class="prog-bar"><div class="prog-fill" id="payBar" style="width:0%"></div></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--tx3);line-height:1.6" id="payMsg"></div>
+      </div>
+    </div>
+    <div class="sh"><span class="sl">Pinboard</span><div class="sline"></div></div>
+    <div class="notes-grid" id="notesGrid"></div>
+    <div class="row-inp">
+      <input class="ri" id="noteInp" placeholder="Pin a note, reminder or target...">
+      <button class="rbtn" onclick="addNote()">Pin</button>
+    </div>
+  </div>
+
+  <!-- TAX -->
+  <div class="page" id="pg-tax">
+    <div id="taxAlert" class="tax-alert ok"><div class="tax-title">✓ No action needed yet</div>Track your earnings and we'll alert you as you approach the threshold.</div>
+    <div class="g4" style="margin-bottom:24px">
+      <div class="card gl"><div class="clbl">Total Earnings</div><div class="cval" id="taxTotal"><span class="sym">£</span>0.00</div><div class="csub" id="taxYear">—</div></div>
+      <div class="card gl"><div class="clbl">Trading Allowance</div><div class="cval" style="font-size:20px"><span class="sym">£</span>1,000</div><div class="csub">Free threshold</div></div>
+      <div class="card gl"><div class="clbl">Buffer Remaining</div><div class="cval" id="taxBuf"><span class="sym">£</span>1,000</div><div class="csub">Before you need to register</div></div>
+      <div class="card gl"><div class="clbl">Est. Tax Liability</div><div class="cval" id="taxLiab"><span class="sym">£</span>0</div><div class="csub">Above allowance @ 20%</div></div>
+    </div>
+    <div class="card gl" style="padding:18px;margin-bottom:24px">
+      <div class="clbl" style="margin-bottom:8px">Progress to £1,000 allowance</div>
+      <div class="prog-bar" style="height:8px;border-radius:4px"><div class="prog-fill" id="taxBar" style="width:0%;border-radius:4px"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        <span style="font-size:11px;color:var(--tx3)" id="taxBarLbl">£0 earned</span>
+        <span style="font-size:11px;color:var(--tx3)">£1,000 threshold</span>
+      </div>
+    </div>
+    <div class="sh"><span class="sl">What To Do &amp; When</span><div class="sline"></div></div>
+    <div class="tax-grid">
+      <div class="tstep gl"><div class="tstep-n">1</div><div class="tstep-t">Under £1,000</div><div class="tstep-b">Within the trading allowance. No tax return needed. Keep tracking here.</div></div>
+      <div class="tstep gl"><div class="tstep-n">2</div><div class="tstep-t">Over £1,000 — Register</div><div class="tstep-b">Register for Self Assessment at gov.uk. Takes 15 mins. HMRC posts your UTR within a few weeks.</div></div>
+      <div class="tstep gl"><div class="tstep-n">3</div><div class="tstep-t">Keep records</div><div class="tstep-b">Save your Alamy sales reports. This app's log is your record for the 6 April – 5 April tax year.</div></div>
+      <div class="tstep gl"><div class="tstep-n">4</div><div class="tstep-t">File by 31 January</div><div class="tstep-b">Online returns for the previous tax year are due 31 Jan. Pay any tax owed by the same date.</div></div>
+    </div>
+    <div class="card gl" style="padding:18px"><div style="font-size:12px;font-weight:600;margin-bottom:10px">Key Dates</div><div id="taxDates"></div></div>
+  </div>
+
+  <!-- LOG -->
+  <div class="page" id="pg-log">
+    <div class="gl" style="overflow:hidden">
+      <div class="log-head">
+        <span style="font-size:12px;color:var(--tx3)" id="logCount">0 entries</span>
+        <div class="fbrow">
+          <button class="fbtn on" data-f="all">All</button>
+          <button class="fbtn" data-f="sale">💰 Sales</button>
+          <button class="fbtn" data-f="upload">📤 Uploads</button>
+        </div>
+      </div>
+      <div class="log-body">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Note</th><th>Amount / Time</th><th></th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOG MODAL -->
+<div class="ov" id="logOv">
+  <div class="modal">
+    <div class="mttl">Log Entry</div>
+    <div class="msub">Record an Alamy sale or upload session</div>
+    <div class="type-row">
+      <button class="topt on" id="tSale">💰 Sale</button>
+      <button class="topt" id="tUpload">📤 Upload Session</button>
+    </div>
+    <div class="fr2">
+      <div class="fg"><label class="fl">Date</label><input type="date" class="fi" id="eDate"></div>
+      <div class="fg" id="eAmtWrap"><label class="fl">Amount (£)</label><input type="number" class="fi" id="eAmt" placeholder="0.00" step="0.01" min="0"></div>
+      <div class="fg" id="eTimeWrap" style="display:none"><label class="fl">Time Spent (mins)</label><input type="number" class="fi" id="eTime" placeholder="30" min="0"></div>
+    </div>
+    <div class="fg"><label class="fl">Note (optional)</label><textarea class="fta" id="eNote" placeholder="e.g. Heathrow rainbow shot licensed..."></textarea></div>
+    <div class="macts"><button class="bcanc" id="closeLog">Cancel</button><button class="bsave" id="saveLog">Save Entry</button></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="ov" id="settingsOv">
+  <div class="modal smod" style="max-width:500px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div><div class="mttl">Settings</div><div class="msub" style="margin:0">Customise your tracker</div></div>
+      <button class="bcanc" style="flex:none;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center" id="closeSettings">✕</button>
+    </div>
+
+    <!-- Supabase -->
+    <div class="set-sec">
+      <span class="set-sec-lbl">☁ Sync across devices (Supabase)</span>
+      <div id="sbConnected" class="sb-connected" style="display:none">✓ Connected — syncing across devices</div>
+      <div id="sbSetup">
+        <div class="sb-card gl">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px">Setup (one time, ~5 mins)</div>
+          <div class="sb-step"><div class="sb-num">1</div><div>Go to <strong>supabase.com</strong>, sign up free, create a new project</div></div>
+          <div class="sb-step"><div class="sb-num">2</div><div>In your project, go to <strong>SQL Editor</strong> and run this:</div></div>
+          <div class="sb-code">create table stream_data (
+  id text primary key,
+  data jsonb,
+  updated_at timestamptz default now()
+);</div>
+          <div class="sb-step"><div class="sb-num">3</div><div>Go to <strong>Project Settings → API</strong>, copy your Project URL and anon/public key below</div></div>
+        </div>
+        <div class="fg" style="margin-top:12px"><label class="fl">Supabase Project URL</label><input class="fi" id="sbUrl" placeholder="https://xxxx.supabase.co" type="url"></div>
+        <div class="fg"><label class="fl">Supabase Anon Key</label><input class="fi" id="sbKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." type="password"></div>
+        <button class="bsave" style="width:100%;padding:10px;margin-bottom:4px" onclick="connectSupabase()">Connect &amp; Sync</button>
+      </div>
+      <div id="sbDisconnectRow" style="display:none;margin-top:8px">
+        <button class="bcanc" style="width:100%;padding:9px" onclick="disconnectSupabase()">Disconnect Supabase</button>
+      </div>
+    </div>
+
+    <!-- Export / Import -->
+    <div class="set-sec">
+      <span class="set-sec-lbl">Backup</span>
+      <div style="display:flex;gap:8px">
+        <button class="bcanc" style="flex:1;padding:9px" onclick="exportData()">Export JSON</button>
+        <label class="bsave" style="flex:1;padding:10px;text-align:center;cursor:pointer">Import JSON<input type="file" accept=".json" id="importFile" style="display:none" onchange="importData(event)"></label>
+      </div>
+    </div>
+
+    <div class="set-sec">
+      <span class="set-sec-lbl">Theme</span>
+      <div class="th-row">
+        <div class="thopt on" id="thDark" onclick="setTheme('dark')"><span style="font-size:17px">🌙</span><div><div style="font-size:13px;font-weight:500">Dark</div><div style="font-size:11px;color:var(--tx3)">Easy on the eyes</div></div></div>
+        <div class="thopt" id="thLight" onclick="setTheme('light')"><span style="font-size:17px">☀️</span><div><div style="font-size:13px;font-weight:500">Light</div><div style="font-size:11px;color:var(--tx3)">Clean and bright</div></div></div>
+      </div>
+    </div>
+    <div class="set-sec">
+      <span class="set-sec-lbl">Typography</span>
+      <div class="strow">
+        <div class="stopt" data-val="modern" onclick="setStyle('modern')"><div style="font-family:'Outfit',sans-serif;font-weight:500;font-size:14px;margin-bottom:3px">Modern</div><div style="font-size:11px;color:var(--tx3)">Geometric sans</div></div>
+        <div class="stopt" data-val="timeless" onclick="setStyle('timeless')"><div style="font-family:'DM Serif Display',serif;font-size:14px;margin-bottom:3px">Timeless</div><div style="font-size:11px;color:var(--tx3)">Editorial serif</div></div>
+      </div>
+    </div>
+    <div class="set-sec">
+      <span class="set-sec-lbl">Accent Colour</span>
+      <div class="sw-row">
+        <div class="sw sw-gold on" data-c="gold" onclick="setColor('gold')" title="Gold"></div>
+        <div class="sw sw-ocean" data-c="ocean" onclick="setColor('ocean')" title="Ocean"></div>
+        <div class="sw sw-violet" data-c="violet" onclick="setColor('violet')" title="Violet"></div>
+        <div class="sw sw-ember" data-c="ember" onclick="setColor('ember')" title="Ember"></div>
+        <div class="sw sw-sage" data-c="sage" onclick="setColor('sage')" title="Sage"></div>
+      </div>
+    </div>
+    <div class="set-sec">
+      <span class="set-sec-lbl">Background Image</span>
+      <div class="bg-drop" onclick="document.getElementById('bgFile').click()">
+        <div style="font-size:20px;margin-bottom:5px">🖼</div>
+        <div style="font-size:13px;color:var(--tx2);margin-bottom:2px">Click to upload</div>
+        <div style="font-size:11px;color:var(--tx3)">Your Heathrow aviation shots work perfectly behind frosted glass</div>
+      </div>
+      <input type="file" id="bgFile" accept="image/*" style="display:none">
+      <div style="display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap">
+        <button id="bgClear" onclick="clearBg()" style="padding:6px 12px;border-radius:var(--r);border:1px solid var(--bd);background:transparent;color:var(--tx3);font-family:'Inter',sans-serif;font-size:11px;cursor:pointer;display:none">Remove</button>
+        <div id="bgOpRow" style="display:none;flex:1;align-items:center;gap:10px">
+          <span class="sl-lbl">Opacity</span>
+          <input type="range" id="bgOp" min="2" max="40" value="18" oninput="setBgOp(this.value)">
+          <span class="sl-lbl" id="bgOpVal">18%</span>
+        </div>
+      </div>
+    </div>
+    <div class="set-sec" style="margin-bottom:0">
+      <span class="set-sec-lbl">Exchange Rate (£1 = $)</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input class="fi" id="fxRate" type="number" step="0.01" placeholder="1.27" style="max-width:110px">
+        <button class="rbtn" onclick="saveFx()">Save</button>
+        <span style="font-size:11px;color:var(--tx3)" id="fxSaved"></span>
+      </div>
+      <div style="font-size:11px;color:var(--tx3);margin-top:5px">Used to convert Alamy's $50 threshold to £. Default: 1.27</div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTIVITY PANEL -->
+<div class="aov" id="actOv">
+  <div class="apanel">
+    <div class="ahead"><div class="attl">📸 Alamy</div><button class="aclose" id="actClose">✕</button></div>
+    <div class="asub">Tasks &amp; Notes</div>
+    <div class="asec">To-Do</div>
+    <div class="aform"><input class="ainp" id="actInp" placeholder="Add a task..."><button class="aadd" id="actAdd">Add</button></div>
+    <div class="alist" id="actList"></div>
+    <div class="asec">Notes</div>
+    <textarea class="anotes" id="actNotes" placeholder="Ideas, targets, links..."></textarea>
+    <button class="asave" id="actSave">Save Note</button>
+    <div class="asec">Stats</div>
+    <div class="astatl" id="actStats"></div>
+  </div>
+</div>
+
+<script>
+const H=document.documentElement;
+// ── STATE ──
+let E=[], act={tasks:[],notes:''}, prefs={}, imgCount=0, notes=[], activeP=7, activeF='all', entryType='sale', chart=null, activePage='dash';
+let sbClient=null, syncing=false, renderTimer=null;
+
+// ── LOAD LOCAL ──
+function loadLocal(){
+  E=JSON.parse(localStorage.getItem('se')||'[]');
+  act=JSON.parse(localStorage.getItem('sa')||'{"tasks":[],"notes":""}');
+  prefs=JSON.parse(localStorage.getItem('sp')||'{}');
+  imgCount=parseInt(localStorage.getItem('sic')||'0');
+  notes=JSON.parse(localStorage.getItem('sn')||'[]');
+}
+loadLocal();
+
+// ── APPLY PREFS ──
+function applyPrefs(){
+  applyTheme(prefs.theme||'dark');applyColor(prefs.color||'gold');applyStyle(prefs.style||'modern');
+  if(prefs.bgData)applyBg(prefs.bgData,prefs.bgOp||18);
+  if(prefs.fx)document.getElementById('fxRate').value=prefs.fx;
+  if(prefs.sbUrl){document.getElementById('sbUrl').value=prefs.sbUrl;}
+  if(prefs.sbKey){document.getElementById('sbKey').value='••••••••';}
+  updateSbUI();
+}
+applyPrefs();
+
+function savePref(k,v){prefs[k]=v;localStorage.setItem('sp',JSON.stringify(prefs));}
+const FX=()=>parseFloat(prefs.fx||1.27);
+const PAYOUT_USD=50;
+
+// ── SUPABASE ──
+async function connectSupabase(){
+  const url=document.getElementById('sbUrl').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('sbKey').value.trim();
+  if(!url||!key){alert('Please enter your Supabase URL and anon key.');return;}
+  if(key==='••••••••'){alert('Please re-enter your anon key.');return;}
+  // save key to localStorage immediately so sbFetch can use it
+  localStorage.setItem('sbKeyReal',key);
+  savePref('sbUrl',url);savePref('sbKey','••••••••');
+  setSyncDot('syncing');
+  try{
+    await sbPush();
+    setSyncDot('ok');updateSbUI();
+    document.getElementById('settingsOv').classList.remove('on');
+    alert('Connected! Your data will now sync across devices.');
+  }catch(e){
+    setSyncDot('err');
+    localStorage.removeItem('sbKeyReal');
+    savePref('sbUrl',null);
+    alert('Connection failed:\n'+e.message+'\n\nCheck your URL ends in .supabase.com and the anon key is correct.');
+  }
+}
+function disconnectSupabase(){
+  if(!confirm('Disconnect Supabase? Your local data stays intact.'))return;
+  savePref('sbUrl',null);savePref('sbKey',null);
+  setSyncDot('');updateSbUI();
+}
+function updateSbUI(){
+  const connected=!!(prefs.sbUrl&&prefs.sbKey&&prefs.sbKey!=='••••••••'||prefs.sbUrl&&localStorage.getItem('sbKeyReal'));
+  const realKey=localStorage.getItem('sbKeyReal');
+  const hasReal=!!(prefs.sbUrl&&realKey);
+  document.getElementById('sbConnected').style.display=hasReal?'flex':'none';
+  document.getElementById('sbSetup').style.display=hasReal?'none':'block';
+  document.getElementById('sbDisconnectRow').style.display=hasReal?'block':'none';
+  if(hasReal)setSyncDot('ok');
+}
+async function sbFetch(path,opts={}){
+  const url=(prefs.sbUrl||'').replace(/\/$/,'');
+  const key=localStorage.getItem('sbKeyReal');
+  if(!url||!key)throw new Error('Not configured');
+  const res=await fetch(url+'/rest/v1/'+path,{...opts,headers:{'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json','Prefer':'return=representation',...(opts.headers||{})}});
+  const text=await res.text();
+  if(!res.ok)throw new Error(text||`HTTP ${res.status}`);
+  return text?JSON.parse(text):[];
+}
+async function sbPush(){
+  const key=document.getElementById('sbKey').value.trim();
+  if(key&&key!=='••••••••')localStorage.setItem('sbKeyReal',key);
+  const payload={id:'archie',data:{E,act,imgCount,notes},updated_at:new Date().toISOString()};
+  await sbFetch('stream_data?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(payload)});
+}
+async function sbPull(){
+  const rows=await sbFetch('stream_data?id=eq.archie&select=data,updated_at');
+  if(rows&&rows.length){
+    const d=rows[0].data;
+    E=d.E||[];act=d.act||{tasks:[],notes:''};imgCount=d.imgCount||0;notes=d.notes||[];
+    localStorage.setItem('se',JSON.stringify(E));localStorage.setItem('sa',JSON.stringify(act));
+    localStorage.setItem('sic',imgCount);localStorage.setItem('sn',JSON.stringify(notes));
+  }
+}
+async function syncNow(push=true){
+  if(!localStorage.getItem('sbKeyReal'))return;
+  setSyncDot('syncing');syncing=true;
+  try{if(push)await sbPush();else await sbPull();setSyncDot('ok');}
+  catch(e){console.warn('Sync error',e);setSyncDot('err');}
+  syncing=false;
+}
+function setSyncDot(state){const d=document.getElementById('syncDot');d.className='syncDot'+(state?' '+state:'');}
+
+// Pull on load if connected
+if(localStorage.getItem('sbKeyReal')&&prefs.sbUrl){
+  sbPull().then(()=>render()).catch(()=>setSyncDot('err'));
+  setSyncDot('syncing');
+}
+
+// ── THEME / COLOR / STYLE ──
+function applyTheme(t){H.setAttribute('data-theme',t);document.getElementById('thDark')?.classList.toggle('on',t==='dark');document.getElementById('thLight')?.classList.toggle('on',t==='light');}
+function setTheme(t){applyTheme(t);savePref('theme',t);rebuildChart();}
+function applyColor(c){H.setAttribute('data-color',c);document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.c===c));}
+function setColor(c){applyColor(c);savePref('color',c);rebuildChart();}
+function applyStyle(s){H.setAttribute('data-style',s);document.querySelectorAll('.stopt').forEach(el=>el.classList.toggle('on',el.dataset.val===s));}
+function setStyle(s){applyStyle(s);savePref('style',s);}
+
+// ── BG ──
+document.getElementById('bgFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{const d=ev.target.result;applyBg(d,18);savePref('bgData',d);savePref('bgOp',18);document.getElementById('bgOp').value=18;document.getElementById('bgOpVal').textContent='18%';};r.readAsDataURL(f);});
+function applyBg(d,op){const el=document.getElementById('bgImg');el.style.backgroundImage=`url(${d})`;el.style.opacity=op/100;el.classList.add('on');document.getElementById('bgClear').style.display='inline-block';document.getElementById('bgOpRow').style.display='flex';}
+function clearBg(){document.getElementById('bgImg').style.backgroundImage='';document.getElementById('bgImg').classList.remove('on');document.getElementById('bgClear').style.display='none';document.getElementById('bgOpRow').style.display='none';savePref('bgData',null);}
+function setBgOp(v){document.getElementById('bgImg').style.opacity=v/100;document.getElementById('bgOpVal').textContent=v+'%';savePref('bgOp',parseInt(v));}
+
+// ── FX ──
+function saveFx(){const v=parseFloat(document.getElementById('fxRate').value);if(isNaN(v)||v<=0)return;savePref('fx',v);const s=document.getElementById('fxSaved');s.textContent='Saved ✓';setTimeout(()=>s.textContent='',1500);render();}
+
+// ── EXPORT / IMPORT ──
+function exportData(){
+  const blob=new Blob([JSON.stringify({E,act,imgCount,notes,prefs},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stream-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function importData(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(d.E)E=d.E;if(d.act)act=d.act;if(d.imgCount!==undefined)imgCount=d.imgCount;if(d.notes)notes=d.notes;
+      localStorage.setItem('se',JSON.stringify(E));localStorage.setItem('sa',JSON.stringify(act));
+      localStorage.setItem('sic',imgCount);localStorage.setItem('sn',JSON.stringify(notes));
+      render();syncNow();alert('Import successful.');
+    }catch(err){alert('Invalid backup file.');}
+  };
+  r.readAsText(f);
+}
+
+// ── NAV ──
+document.querySelectorAll('.ntab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.ntab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');activePage=b.dataset.pg;
+  document.getElementById('pg-'+b.dataset.pg).classList.add('on');
+  if(b.dataset.pg==='analytics')rebuildChart();
+}));
+
+// ── LOG MODAL ──
+document.getElementById('openLog').addEventListener('click',()=>{document.getElementById('eDate').value=new Date().toISOString().split('T')[0];document.getElementById('logOv').classList.add('on');});
+document.getElementById('closeLog').addEventListener('click',()=>document.getElementById('logOv').classList.remove('on'));
+document.getElementById('logOv').addEventListener('click',e=>{if(e.target===document.getElementById('logOv'))document.getElementById('logOv').classList.remove('on');});
+document.getElementById('tSale').addEventListener('click',()=>{entryType='sale';document.getElementById('tSale').classList.add('on');document.getElementById('tUpload').classList.remove('on');document.getElementById('eAmtWrap').style.display='block';document.getElementById('eTimeWrap').style.display='none';});
+document.getElementById('tUpload').addEventListener('click',()=>{entryType='upload';document.getElementById('tUpload').classList.add('on');document.getElementById('tSale').classList.remove('on');document.getElementById('eAmtWrap').style.display='none';document.getElementById('eTimeWrap').style.display='block';});
+document.getElementById('saveLog').addEventListener('click',()=>{
+  const date=document.getElementById('eDate').value;
+  const note=document.getElementById('eNote').value.trim();
+  const amount=entryType==='sale'?parseFloat(document.getElementById('eAmt').value):0;
+  const time=entryType==='upload'?parseInt(document.getElementById('eTime').value)||0:0;
+  if(!date){alert('Please enter a date.');return;}
+  if(entryType==='sale'&&(isNaN(amount)||amount<=0)){alert('Please enter a valid amount.');return;}
+  E.unshift({id:Date.now(),date,amount,time,note,type:entryType});
+  localStorage.setItem('se',JSON.stringify(E));
+  ['eAmt','eNote','eTime'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('logOv').classList.remove('on');
+  schedRender();syncNow();
+});
+
+// ── SETTINGS ──
+document.getElementById('openSettings').addEventListener('click',()=>{updateSbUI();document.getElementById('settingsOv').classList.add('on');});
+document.getElementById('closeSettings').addEventListener('click',()=>document.getElementById('settingsOv').classList.remove('on'));
+document.getElementById('settingsOv').addEventListener('click',e=>{if(e.target===document.getElementById('settingsOv'))document.getElementById('settingsOv').classList.remove('on');});
+
+// ── ACTIVITY ──
+function openAct(){document.getElementById('actNotes').value=act.notes||'';renderActTasks();renderActStats();document.getElementById('actOv').classList.add('on');}
+document.getElementById('actClose').addEventListener('click',()=>document.getElementById('actOv').classList.remove('on'));
+document.getElementById('actOv').addEventListener('click',e=>{if(e.target===document.getElementById('actOv'))document.getElementById('actOv').classList.remove('on');});
+document.getElementById('actAdd').addEventListener('click',addActTask);
+document.getElementById('actInp').addEventListener('keydown',e=>{if(e.key==='Enter')addActTask();});
+function addActTask(){const v=document.getElementById('actInp').value.trim();if(!v)return;act.tasks.push({id:Date.now(),text:v,done:false});saveAct();renderActTasks();document.getElementById('actInp').value='';}
+function renderActTasks(){const el=document.getElementById('actList');if(!act.tasks.length){el.innerHTML='<div style="font-size:11px;color:var(--tx3);padding:5px 0">No tasks yet</div>';return;}el.innerHTML=act.tasks.map(t=>`<div class="aitem${t.done?' done':''}"><input type="checkbox" class="achk"${t.done?' checked':''} onchange="toggleActTask(${t.id})"><span class="atxt">${t.text}</span><button class="adel" onclick="delActTask(${t.id})">✕</button></div>`).join('');}
+function toggleActTask(id){const t=act.tasks.find(t=>t.id===id);if(t){t.done=!t.done;saveAct();renderActTasks();}}
+function delActTask(id){act.tasks=act.tasks.filter(t=>t.id!==id);saveAct();renderActTasks();}
+document.getElementById('actSave').addEventListener('click',()=>{act.notes=document.getElementById('actNotes').value;saveAct();const b=document.getElementById('actSave');b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save Note',1400);syncNow();});
+function saveAct(){localStorage.setItem('sa',JSON.stringify(act));}
+function renderActStats(){
+  const sales=E.filter(e=>e.type==='sale');const total=sales.reduce((a,e)=>a+e.amount,0);
+  const mt=getMonthE().filter(e=>e.type==='sale').reduce((a,e)=>a+e.amount,0);
+  const mins=E.filter(e=>e.type==='upload'&&e.time>0).reduce((a,e)=>a+e.time,0);
+  const rate=mins>0?(total/(mins/60)):null;
+  const pct=Math.min(total/(PAYOUT_USD/FX())*100,100).toFixed(0);
+  document.getElementById('actStats').innerHTML=[{l:'All-time earnings',v:'£'+total.toFixed(2)},{l:'This month',v:'£'+mt.toFixed(2)},{l:'Total sales',v:sales.length},{l:'Effective £/hr',v:rate?'£'+rate.toFixed(2):'—'},{l:'Payout progress',v:pct+'%'}].map(i=>`<div class="astati"><span class="astatil">${i.l}</span><span class="astativ">${i.v}</span></div>`).join('');
+}
+
+// ── FILTER / PERIOD TABS ──
+document.querySelectorAll('.fbtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');activeF=b.dataset.f;renderLog();}));
+document.querySelectorAll('.etab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.etab').forEach(x=>x.classList.remove('on'));b.classList.add('on');activeP=parseInt(b.dataset.period);rebuildChart();}));
+
+// ── IMAGE COUNT ──
+function updateImgCount(){const v=parseInt(document.getElementById('imgInp').value);if(isNaN(v)||v<0)return;imgCount=v;localStorage.setItem('sic',v);document.getElementById('imgInp').value='';schedRender();syncNow();}
+
+// ── NOTES ──
+function addNote(){const v=document.getElementById('noteInp').value.trim();if(!v)return;notes.push({id:Date.now(),text:v});localStorage.setItem('sn',JSON.stringify(notes));document.getElementById('noteInp').value='';renderNotes();syncNow();}
+function delNote(id){notes=notes.filter(n=>n.id!==id);localStorage.setItem('sn',JSON.stringify(notes));renderNotes();syncNow();}
+function renderNotes(){const g=document.getElementById('notesGrid');if(!notes.length){g.innerHTML='<div style="color:var(--tx3);font-size:12px;padding:8px 0;grid-column:1/-1">No pins yet — add a target below.</div>';return;}g.innerHTML=notes.map(n=>`<div class="note-card gl"><div class="note-text">${n.text}</div><button class="note-del" onclick="delNote(${n.id})">✕</button></div>`).join('');}
+
+// ── HELPERS ──
+function getMonthE(){const n=new Date();return E.filter(e=>{const d=new Date(e.date);return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear();});}
+function getWeekE(){const n=new Date();n.setHours(0,0,0,0);const w=new Date(n);w.setDate(w.getDate()-7);return E.filter(e=>new Date(e.date)>=w);}
+function fmt(n){return'£'+n.toFixed(2);}
+function calcStreak(){const d=new Set(E.map(e=>e.date));let s=0,dt=new Date();dt.setHours(0,0,0,0);const td=dt.toISOString().split('T')[0];const yd=new Date(dt);yd.setDate(yd.getDate()-1);const yds=yd.toISOString().split('T')[0];if(!d.has(td)&&!d.has(yds))return 0;if(!d.has(td)){dt=yd;}while(d.has(dt.toISOString().split('T')[0])){s++;dt.setDate(dt.getDate()-1);}return s;}
+
+// ── DEBOUNCED RENDER ──
+function schedRender(){clearTimeout(renderTimer);renderTimer=setTimeout(render,80);}
+
+// ── LAZY RENDER — only render active tab ──
+function render(){
+  const sales=E.filter(e=>e.type==='sale');
+  const total=sales.reduce((a,e)=>a+e.amount,0);
+  const mE=getMonthE(),wE=getWeekE();
+  const mT=mE.filter(e=>e.type==='sale').reduce((a,e)=>a+e.amount,0);
+  const wT=wE.filter(e=>e.type==='sale').reduce((a,e)=>a+e.amount,0);
+  const streak=calcStreak();
+  const payoutGBP=PAYOUT_USD/FX();
+  const payoutPct=Math.min(total/payoutGBP*100,100);
+  const mins=E.filter(e=>e.type==='upload'&&e.time>0).reduce((a,e)=>a+e.time,0);
+  const rate=mins>0?(total/(mins/60)):null;
+
+  // always update dashboard (summary cards visible on all views conceptually)
+  document.getElementById('dTotal').innerHTML=`<span class="sym">£</span>${total.toFixed(2)}`;
+  document.getElementById('dMonth').innerHTML=`<span class="sym">£</span>${mT.toFixed(2)}`;
+  document.getElementById('dWeek').innerHTML=`<span class="sym">£</span>${wT.toFixed(2)}`;
+  document.getElementById('dMonthLbl').textContent=new Date().toLocaleString('default',{month:'long',year:'numeric'});
+  document.getElementById('dStreak').innerHTML=`${streak}<span style="font-size:14px;opacity:.5"> day${streak===1?'':'s'}</span>`;
+  document.getElementById('dStreakSub').textContent=streak>0?`${streak} day streak — keep it up!`:'Log an entry today to start';
+  document.getElementById('sTotal').innerHTML=`<span class="sym">£</span>${total.toFixed(2)}`;
+  document.getElementById('sSales').textContent=sales.length;
+  document.getElementById('sMonth').textContent=fmt(mT);
+  document.getElementById('sImgCount').textContent=imgCount;
+  document.getElementById('sRate').textContent=rate?`£${rate.toFixed(2)}`:'—';
+  document.getElementById('sPayoutVal').textContent=`${fmt(total)} / ${fmt(payoutGBP)}`;
+  document.getElementById('sPayoutBar').style.width=payoutPct+'%';
+  renderStreakDots();
+
+  // lazy: only render active tab content
+  if(activePage==='analytics'){renderStats(total,mT,wT,sales,mins,rate);renderMonthly();}
+  if(activePage==='portfolio'){renderPortfolio(total,payoutGBP,payoutPct);}
+  if(activePage==='tax'){renderTax(total);}
+  if(activePage==='log'){renderLog();}
+  renderNotes();
+}
+
+function renderStreakDots(){
+  const d=new Set(E.map(e=>e.date));const today=new Date();today.setHours(0,0,0,0);
+  let h='';for(let i=29;i>=0;i--){const dt=new Date(today);dt.setDate(dt.getDate()-i);const ds=dt.toISOString().split('T')[0];const cls=i===0&&d.has(ds)?'sdot tdy':d.has(ds)?'sdot act':'sdot';h+=`<div class="${cls}" title="${ds}"></div>`;}
+  document.getElementById('streakDots').innerHTML=h;
+}
+
+function renderStats(total,mT,wT,sales,mins,rate){
+  const hrs=Math.floor(mins/60),m=mins%60;
+  const items=[{l:'Total sales',v:sales.length},{l:'Total earned',v:fmt(total)},{l:'This month',v:fmt(mT)},{l:'This week',v:fmt(wT)},{l:'Avg sale value',v:sales.length?fmt(total/sales.length):'—'},{l:'Total time logged',v:mins?`${hrs}h ${m}m`:'—'},{l:'Effective £/hr',v:rate?`£${rate.toFixed(2)}`:'—',hi:true},{l:'Images on Alamy',v:imgCount}];
+  document.getElementById('statsList').innerHTML=items.map(i=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)"><span style="font-size:12px;color:var(--tx2)">${i.l}</span><span style="font-family:var(--df);font-size:13px;font-weight:var(--dw);color:${i.hi?'var(--a1)':'var(--tx)'};letter-spacing:var(--dls)">${i.v}</span></div>`).join('');
+}
+
+function renderMonthly(){
+  const bm={};E.filter(e=>e.type==='sale').forEach(e=>{const k=e.date.slice(0,7);if(!bm[k])bm[k]={s:0,a:0};bm[k].s++;bm[k].a+=e.amount;});
+  const keys=Object.keys(bm).sort().reverse();const tb=document.getElementById('monthlyBody');
+  if(!keys.length){tb.innerHTML='<tr><td colspan="4"><div class="empty">No sales yet</div></td></tr>';return;}
+  tb.innerHTML=keys.map((k,i)=>{const d=new Date(k+'-01');const lbl=d.toLocaleString('default',{month:'short',year:'numeric'});const prev=keys[i+1]?bm[keys[i+1]].a:null;let delta='';if(prev!==null){const pct=prev>0?((bm[k].a-prev)/prev*100).toFixed(0):100;delta=`<span class="delta ${bm[k].a>=prev?'up':'dn'}">${bm[k].a>=prev?'▲':'▼'}${Math.abs(pct)}%</span>`;}return`<tr><td>${lbl}</td><td>${bm[k].s}</td><td style="font-family:var(--df);font-weight:var(--dw);letter-spacing:var(--dls)">${fmt(bm[k].a)}</td><td>${delta}</td></tr>`;}).join('');
+}
+
+function renderPortfolio(total,payoutGBP,payoutPct){
+  document.getElementById('imgBig').textContent=imgCount;
+  document.getElementById('imgProg').textContent=`${imgCount} / 100`;
+  document.getElementById('imgProgBar').style.width=Math.min(imgCount,100)+'%';
+  document.getElementById('payAmt').innerHTML=`<span class="sym">£</span>${total.toFixed(2)}`;
+  document.getElementById('payPct').textContent=payoutPct.toFixed(0)+'%';
+  document.getElementById('payBar').style.width=payoutPct+'%';
+  document.getElementById('payMsg').textContent=total>=payoutGBP?'🎉 You\'ve hit the threshold! Alamy will pay out once your balance clears.':`£${(payoutGBP-total).toFixed(2)} more to reach the £${payoutGBP.toFixed(0)} payout threshold.`;
+}
+
+function renderTax(total){
+  const n=new Date();const m=n.getMonth(),y=n.getFullYear();
+  const tyStart=m>=3?new Date(y,3,6):new Date(y-1,3,6);
+  const taxYearTotal=E.filter(e=>e.type==='sale'&&new Date(e.date)>=tyStart).reduce((a,e)=>a+e.amount,0);
+  const buf=Math.max(1000-taxYearTotal,0);const liab=Math.max(taxYearTotal-1000,0)*.20;const pct=Math.min(taxYearTotal/1000*100,100);
+  document.getElementById('taxTotal').innerHTML=`<span class="sym">£</span>${taxYearTotal.toFixed(2)}`;
+  document.getElementById('taxBuf').innerHTML=`<span class="sym">£</span>${buf.toFixed(2)}`;
+  document.getElementById('taxLiab').innerHTML=`<span class="sym">£</span>${liab.toFixed(0)}`;
+  document.getElementById('taxBar').style.width=pct+'%';document.getElementById('taxBarLbl').textContent=`£${taxYearTotal.toFixed(2)} earned`;
+  const yr=m>=3?`${y}/${y+1}`:`${y-1}/${y}`;document.getElementById('taxYear').textContent=`Tax year ${yr}`;
+  const al=document.getElementById('taxAlert');
+  if(taxYearTotal>=1000){al.className='tax-alert act';al.innerHTML='<div class="tax-title">⚠ Action required</div>You\'ve crossed the £1,000 allowance. Register for Self Assessment at gov.uk immediately.';}
+  else if(taxYearTotal>=800){al.className='tax-alert warn';al.innerHTML=`<div class="tax-title">⚡ Getting close — £${(1000-taxYearTotal).toFixed(2)} remaining</div>Start thinking about registering. It takes a few weeks to get your UTR number.`;}
+  else{al.className='tax-alert ok';al.innerHTML=`<div class="tax-title">✓ No action needed yet</div>You've earned £${taxYearTotal.toFixed(2)} of your £1,000 allowance. We'll alert you when you're close.`;}
+  const futureY=m>=3?y+1:y;
+  document.getElementById('taxDates').innerHTML=[
+    {l:'Tax year ends',d:`5 April ${m>=3?y+1:y}`},
+    {l:'Register for Self Assessment (if needed)',d:`5 October ${m>=3?y+1:y}`},
+    {l:'Online return &amp; payment deadline',d:`31 January ${futureY+1}`},
+  ].map(i=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)"><span style="font-size:12px;color:var(--tx2)">${i.l}</span><span style="font-size:12px;font-weight:600;color:var(--tx)">${i.d}</span></div>`).join('');
+}
+
+function rebuildChart(){
+  const dark=H.getAttribute('data-theme')==='dark';
+  const gC=dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.07)';
+  const tC=dark?'rgba(239,241,255,0.30)':'rgba(12,14,26,0.34)';
+  const cs=getComputedStyle(H);const a1=cs.getPropertyValue('--a1').trim()||'#C8A045';
+  const days=activeP,labels=[],vals=[];
+  for(let i=days-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);labels.push(d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}));vals.push(E.filter(e=>{const ed=new Date(e.date);ed.setHours(0,0,0,0);return e.type==='sale'&&ed.getTime()===d.getTime();}).reduce((a,e)=>a+e.amount,0));}
+  const ctx=document.getElementById('earningsChart')?.getContext('2d');if(!ctx)return;
+  if(chart)chart.destroy();
+  const grad=ctx.createLinearGradient(0,0,0,190);grad.addColorStop(0,a1+'88');grad.addColorStop(1,a1+'10');
+  chart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Earnings',data:vals,backgroundColor:grad,borderColor:a1,borderWidth:1,borderRadius:2,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},plugins:{legend:{display:false},tooltip:{backgroundColor:dark?'rgba(10,12,18,.96)':'rgba(255,255,255,.96)',titleColor:dark?'#EFF1FF':'#0C0E1A',bodyColor:dark?'rgba(239,241,255,.55)':'rgba(12,14,26,.55)',borderColor:dark?'rgba(255,255,255,.08)':'rgba(0,0,0,.08)',borderWidth:1,cornerRadius:4,padding:10,callbacks:{label:c=>`  £${c.parsed.y.toFixed(2)}`}}},scales:{x:{grid:{color:gC},ticks:{color:tC,font:{size:10,family:'Inter'},maxRotation:0}},y:{grid:{color:gC},ticks:{color:tC,font:{size:10,family:'Inter'},callback:v=>'£'+v}}}}});
+}
+
+function renderLog(){
+  const f=activeF==='all'?E:E.filter(e=>e.type===activeF);
+  document.getElementById('logCount').textContent=`${f.length} entr${f.length===1?'y':'ies'}`;
+  const tb=document.getElementById('logBody');
+  if(!f.length){tb.innerHTML='<tr><td colspan="5"><div class="empty">No entries yet.</div></td></tr>';return;}
+  tb.innerHTML=f.map(e=>`<tr><td style="white-space:nowrap">${new Date(e.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</td><td><span class="badge">${e.type==='sale'?'💰 Sale':'📤 Upload'}</span></td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.note||'—'}</td><td><span class="eamt">${e.type==='sale'?fmt(e.amount):e.time?`${Math.floor(e.time/60)}h ${e.time%60}m`:'—'}</span></td><td><button class="delbtn" onclick="delEntry(${e.id})">✕</button></td></tr>`).join('');
+}
+function delEntry(id){if(!confirm('Delete?'))return;E=E.filter(e=>e.id!==id);localStorage.setItem('se',JSON.stringify(E));schedRender();syncNow();}
+
+// ── PERIODIC SYNC (every 60s if connected) ──
+setInterval(()=>{if(localStorage.getItem('sbKeyReal')&&prefs.sbUrl&&!syncing)sbPull().then(()=>{render();setSyncDot('ok');}).catch(()=>setSyncDot('err'));},60000);
+
+render();
+</script>
+</body>
+</html>
